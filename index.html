@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Token 生意 ROI 计算器</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #6366f1;
+            --primary-bg: #eef2ff;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --success: #059669;
+            --success-bg: #ecfdf5;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --danger: #dc2626;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f0f4ff 0%, #f8fafc 100%);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 1.25rem;
+            padding: 1.25rem;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            border-radius: 12px;
+            box-shadow: 0 6px 24px -8px rgba(79, 70, 229, 0.4);
+        }
+
+        header h1 { font-size: 1.5rem; margin-bottom: 0.25rem; font-weight: 700; letter-spacing: -0.02em; }
+        header p { font-size: 0.85rem; opacity: 0.9; }
+
+        .main-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .top-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        @media (max-width: 900px) {
+            .top-row { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -2px rgba(0,0,0,0.05);
+            border: 1px solid rgba(0,0,0,0.05);
+            transition: box-shadow 0.2s;
+        }
+
+        .card:hover {
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--primary-bg);
+        }
+
+        .section-header.business { border-color: var(--primary-bg); }
+        .section-header.tech { border-color: var(--success-bg); }
+
+        .section-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+        }
+
+        .business .section-icon { background: var(--primary-bg); }
+        .tech .section-icon { background: var(--success-bg); }
+
+        .section-title { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+        .section-subtitle { font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px; }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .form-group { margin-bottom: 0.875rem; }
+
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+            color: var(--text);
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.625rem 0.875rem;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.9rem;
+            transition: all 0.15s;
+            background: #fafbfc;
+        }
+
+        .form-group input:hover,
+        .form-group select:hover {
+            border-color: #cbd5e1;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+            background: white;
+        }
+
+        .form-group input[type="number"] { font-variant-numeric: tabular-nums; }
+
+        .selector-section {
+            margin-bottom: 1.25rem;
+        }
+
+        .selector-section label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .selector-section select {
+            width: 100%;
+            padding: 0.875rem;
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            background: white;
+            cursor: pointer;
+        }
+
+        .selector-section select:focus { outline: none; border-color: var(--primary); }
+
+        .price-table {
+            width: 100%;
+            font-size: 0.75rem;
+            border-collapse: collapse;
+            margin-top: 0.75rem;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .price-table th, .price-table td {
+            padding: 0.5rem 0.4rem;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .price-table th { background: var(--primary-bg); font-weight: 600; color: var(--text-secondary); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em; }
+        .price-table tr:last-child td { border-bottom: none; }
+        .price-table input { width: 50px; padding: 0.25rem 0.3rem; border: 1px solid var(--border); border-radius: 4px; font-size: 0.7rem; text-align: center; }
+
+        .tgs-table {
+            width: 100%;
+            font-size: 0.75rem;
+            border-collapse: collapse;
+            margin-top: 0.75rem;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .tgs-table th, .tgs-table td {
+            padding: 0.5rem 0.4rem;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tgs-table th { background: var(--success-bg); font-weight: 600; color: var(--text-secondary); font-size: 0.7rem; text-transform: uppercase; }
+        .tgs-table tr:last-child td { border-bottom: none; }
+        .tgs-table input { width: 50px; padding: 0.25rem 0.3rem; border: 1px solid var(--border); border-radius: 4px; font-size: 0.7rem; text-align: center; }
+
+        .collapsible {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-top: 1rem;
+            overflow: hidden;
+            background: #fafbfc;
+        }
+
+        .collapsible-header {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-align: left;
+            color: var(--text-secondary);
+            transition: all 0.15s;
+        }
+
+        .collapsible-header:hover { color: var(--primary); background: rgba(79,70,229,0.03); }
+        .collapsible-header .arrow { transition: transform 0.2s; font-size: 0.7rem; }
+        .collapsible.open .collapsible-header .arrow { transform: rotate(180deg); }
+
+        .collapsible-content { display: none; padding: 1rem; background: white; border-top: 1px solid var(--border); }
+        .collapsible.open .collapsible-content { display: block; }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        @media (max-width: 600px) {
+            .summary-cards { grid-template-columns: 1fr; }
+        }
+
+        .summary-card {
+            padding: 1rem 0.75rem;
+            border-radius: 12px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .summary-card:hover { transform: translateY(-2px); }
+
+        .summary-card.primary { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; box-shadow: 0 6px 16px -4px rgba(79,70,229,0.35); }
+        .summary-card.warning { background: linear-gradient(135deg, var(--warning), #f59e0b); color: white; box-shadow: 0 6px 16px -4px rgba(217,119,6,0.35); }
+        .summary-card.success { background: linear-gradient(135deg, var(--success), #10b981); color: white; box-shadow: 0 6px 16px -4px rgba(5,150,105,0.35); }
+
+        .summary-card .label { font-size: 0.75rem; opacity: 0.9; margin-bottom: 0.375rem; font-weight: 500; }
+        .summary-card .value { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
+        .summary-card .sub { font-size: 0.7rem; opacity: 0.85; margin-top: 0.25rem; }
+
+        .period-toggle {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            justify-content: center;
+        }
+
+        .period-btn {
+            padding: 0.5rem 1rem;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            background: white;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: all 0.15s;
+        }
+
+        .period-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .period-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .calc-toggle {
+            width: 100%;
+            padding: 1rem;
+            background: white;
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.15s;
+        }
+
+        .calc-toggle:hover { border-color: var(--primary); background: var(--primary-bg); }
+        .calc-toggle .arrow { transition: transform 0.2s; color: var(--text-secondary); }
+        .calc-toggle.open .arrow { transform: rotate(180deg); }
+
+        .calc-content { display: none; margin-top: 0.75rem; }
+        .calc-content.open { display: block; }
+
+        .calc-step {
+            background: white;
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--primary);
+        }
+
+        .calc-step-header {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 0.85rem;
+            margin-bottom: 0.625rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .calc-step-num {
+            width: 22px;
+            height: 22px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .calc-formula {
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+            font-size: 0.75rem;
+            background: #f8fafc;
+            padding: 0.75rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            white-space: pre-wrap;
+            line-height: 1.5;
+            color: var(--text);
+        }
+
+        .calc-result {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.35rem 0;
+            font-size: 0.8rem;
+            border-bottom: 1px dashed rgba(0,0,0,0.05);
+        }
+
+        .calc-result:last-child { border-bottom: none; }
+        .calc-result .name { color: var(--text-secondary); }
+        .calc-result .value { font-weight: 700; color: var(--text); }
+
+        .export-buttons {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1.25rem;
+        }
+
+        .btn {
+            padding: 0.625rem 1.25rem;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.15s;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-light); transform: translateY(-1px); box-shadow: 0 4px 12px -2px rgba(79,70,229,0.3); }
+        .btn-secondary { background: white; color: var(--text); border: 1.5px solid var(--border); }
+        .btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--text);
+            color: white;
+            padding: 0.875rem 1.5rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1000;
+            box-shadow: 0 10px 30px -5px rgba(0,0,0,0.2);
+        }
+
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        .friend-link {
+            text-align: center;
+            margin-top: 1rem;
+            padding: 0.75rem;
+        }
+
+        .friend-link a {
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .friend-link a:hover { text-decoration: underline; }
+
+        .current-tgs-display {
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            padding: 0.875rem 1rem;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+            border: 1px solid #fbbf24;
+        }
+
+        .current-tgs-display strong { color: #92400e; }
+
+        .gpu-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Token 生意 ROI 计算器</h1>
+            <p>评估大模型 API 转售或内部使用的投入产出比</p>
+        </header>
+
+        <div class="main-layout">
+            <div class="top-row">
+                <!-- 业务需求 -->
+                <div class="card">
+                    <div class="section-header business">
+                        <div class="section-icon">📊</div>
+                        <div>
+                            <div class="section-title">业务需求</div>
+                            <div class="section-subtitle">采购方数据 - 业务规模与预期</div>
+                        </div>
+                    </div>
+
+                    <div class="selector-section">
+                        <label>选择模型</label>
+                        <select id="modelSelect" onchange="onModelChange()"></select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>峰值输入 TPM（百万）</label>
+                            <input type="number" id="peakInputTpm" value="500" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label>日均输入 TPM（百万）</label>
+                            <input type="number" id="dailyAvgTpm" value="300" min="0">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>平均输入 ISL（k tokens）</label>
+                            <input type="number" id="isl" value="32" min="1">
+                        </div>
+                        <div class="form-group">
+                            <label>平均输出 OSL（k tokens）</label>
+                            <input type="number" id="osl" value="4" min="1">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>缓存命中率（%）</label>
+                            <input type="number" id="cacheHitRate" value="50" min="0" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label>峰值时长（小时/天）</label>
+                            <input type="number" id="peakHours" value="4" min="0" max="24">
+                        </div>
+                    </div>
+
+                    <div class="collapsible" id="bizAdvanced">
+                        <button class="collapsible-header" onclick="toggleSection('bizAdvanced')">
+                            <span>⚙️ 高级配置</span>
+                            <span class="arrow">▼</span>
+                        </button>
+                        <div class="collapsible-content">
+                            <div class="form-group">
+                                <label>折扣率（%）</label>
+                                <input type="number" id="discountRate" value="60" min="0" max="100">
+                            </div>
+                            <div style="margin-top: 0.75rem;">
+                                <label style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 500;">模型价格配置（元/百万 token）</label>
+                                <table class="price-table">
+                                    <thead>
+                                        <tr>
+                                            <th>模型</th>
+                                            <th>输入(未命中)</th>
+                                            <th>输入(命中)</th>
+                                            <th>输出</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="modelPriceTableBody"></tbody>
+                                </table>
+                                <button class="btn btn-secondary" onclick="addModel()" style="margin-top: 0.5rem;">+ 添加模型</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 技术能力 -->
+                <div class="card">
+                    <div class="section-header tech">
+                        <div class="section-icon">⚡</div>
+                        <div>
+                            <div class="section-title">技术能力</div>
+                            <div class="section-subtitle">提供方数据 - 硬件性能与成本</div>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="selector-section" style="margin-bottom: 0;">
+                            <label>GPU 类型</label>
+                            <select id="gpuSelect" onchange="onGpuChange()"></select>
+                        </div>
+                        <div class="selector-section" style="margin-bottom: 0;">
+                            <label>运行的模型</label>
+                            <select id="gpuModelSelect" onchange="onGpuModelChange()"></select>
+                        </div>
+                    </div>
+
+                    <div class="current-tgs-display" id="currentTgsDisplay">
+                        当前配置: <strong>H200 + Kimi-2.6</strong> → Prefill: 4,500 tok/s, Decode: 750 tok/s
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Prefill TGS（tokens/秒/卡）</label>
+                            <input type="number" id="prefillTgs" value="3000" min="1">
+                        </div>
+                        <div class="form-group">
+                            <label>Decode TGS（tokens/秒/卡）</label>
+                            <input type="number" id="decodeTgs" value="400" min="1">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>GPU 租赁成本（元/小时/台）</label>
+                            <input type="number" id="gpuCostPerHour" value="120" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label>冗余系数</label>
+                            <input type="number" id="redundancyFactor" value="1.2" min="1" max="2" step="0.1">
+                        </div>
+                    </div>
+
+                    <div class="collapsible" id="techAdvanced">
+                        <button class="collapsible-header" onclick="toggleSection('techAdvanced')">
+                            <span>⚙️ 高级配置</span>
+                            <span class="arrow">▼</span>
+                        </button>
+                        <div class="collapsible-content">
+                            <label style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 500;">模型价格配置（元/百万 token）</label>
+                            <table class="price-table">
+                                <thead>
+                                    <tr>
+                                        <th>模型</th>
+                                        <th>输入(未命中)</th>
+                                        <th>输入(命中)</th>
+                                        <th>输出</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="modelPriceTableBody2"></tbody>
+                            </table>
+                            <button class="btn btn-secondary" onclick="addModel()" style="margin-top: 0.5rem;">+ 添加模型</button>
+
+                            <label style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 500; margin-top: 1rem; display: block;">GPU×模型 TGS 配置 (Prefill / Decode)</label>
+                            <table class="tgs-table" id="tgsTable">
+                                <thead>
+                                    <tr>
+                                        <th>GPU \ 模型</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                            <button class="btn btn-secondary" onclick="addGpu()" style="margin-top: 0.5rem;">+ 添加 GPU</button>
+
+                            <label style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 500; margin-top: 1rem; display: block;">GPU 基础成本（元/小时）</label>
+                            <table class="tgs-table" id="gpuCostTable">
+                                <thead>
+                                    <tr>
+                                        <th>GPU</th>
+                                        <th>租赁成本</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="gpuCostTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bottom-panel">
+                <div class="period-toggle">
+                    <button class="period-btn active" data-period="day" onclick="setPeriod('day')">每日</button>
+                    <button class="period-btn" data-period="month" onclick="setPeriod('month')">每月</button>
+                    <button class="period-btn" data-period="year" onclick="setPeriod('year')">每年</button>
+                </div>
+
+                <div class="summary-cards">
+                    <div class="summary-card primary">
+                        <div class="label" id="revenueLabel">每日收入</div>
+                        <div class="value" id="revenueValue">¥0</div>
+                        <div class="sub" id="revenueDetail">峰值 ¥0 / 非峰值 ¥0</div>
+                    </div>
+                    <div class="summary-card warning">
+                        <div class="label" id="costLabel">每日成本</div>
+                        <div class="value" id="costValue">¥0</div>
+                        <div class="sub" id="gpuDetail">GPU(0台): P=0/D=0</div>
+                    </div>
+                    <div class="summary-card success">
+                        <div class="label" id="profitLabel">每日利润</div>
+                        <div class="value" id="profitValue">¥0</div>
+                        <div class="sub" id="roiText">ROI: 0%</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="section-header" style="border-color: var(--text-secondary);">
+                        <div class="section-icon" style="background: #e5e7eb;">📐</div>
+                        <div>
+                            <div class="section-title">计算过程追溯</div>
+                        </div>
+                    </div>
+
+                    <button class="calc-toggle" id="calcToggle" onclick="toggleCalcDetails()">
+                        <span>查看详细计算步骤</span>
+                        <span class="arrow">▼</span>
+                    </button>
+                    <div class="calc-content" id="calcContent">
+                        <div id="calcSteps"></div>
+                    </div>
+
+                    <div class="export-buttons">
+                        <button class="btn btn-primary" onclick="exportJson()">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            导出
+                        </button>
+                        <button class="btn btn-secondary" onclick="copyToClipboard()">复制</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">已复制</div>
+
+    <div class="friend-link">
+        <a href="https://inferencex.semianalysis.com/calculator" target="_blank">参考: Inference Cost Calculator →</a>
+    </div>
+
+    <script>
+        // 数据结构: TGS 是 [GPU, Model] 的组合
+        const DEFAULT_MODELS = {
+            'GLM-5.1': { inputMiss: 6, inputHit: 1.3, output: 24 },
+            'Kimi-2.6': { inputMiss: 6.5, inputHit: 1.3, output: 27 }
+        };
+
+        // TGS 依赖 [GPU, Model] 组合
+        // 注意: 实际 TGS 数据需根据供应商实测，B300 性能应 >= H200 (新一代)
+        const DEFAULT_TGS = {
+            'H200': {
+                'GLM-5.1': { prefillTgs: 2250, decodeTgs: 300 },
+                'Kimi-2.6': { prefillTgs: 2250, decodeTgs: 300 }
+            },
+            'B300': {
+                'GLM-5.1': { prefillTgs: 4500, decodeTgs: 600 },
+                'Kimi-2.6': { prefillTgs: 4500, decodeTgs: 600 }
+            }
+        };
+
+        const DEFAULT_GPU_COST = {
+            'H200': 120,
+            'B300': 228
+        };
+
+        let models = JSON.parse(JSON.stringify(DEFAULT_MODELS));
+        let tgsData = JSON.parse(JSON.stringify(DEFAULT_TGS));
+        let gpuCost = JSON.parse(JSON.stringify(DEFAULT_GPU_COST));
+        let gpus = Object.keys(DEFAULT_TGS);
+        let currentModel = 'GLM-5.1';
+        let currentGpu = 'H200';
+        let currentPeriod = 'day';
+
+        function parseValue(str) {
+            if (typeof str === 'number') return str;
+            str = str || '0';
+            str = str.toString().trim().replace(/,/g, '');
+            let multiplier = 1;
+            if (str.endsWith('M') || str.endsWith('m')) { multiplier = 1e6; str = str.slice(0, -1); }
+            else if (str.endsWith('K') || str.endsWith('k')) { multiplier = 1e3; str = str.slice(0, -1); }
+            else if (str.endsWith('%')) { multiplier = 0.01; str = str.slice(0, -1); }
+            const num = parseFloat(str);
+            return isNaN(num) ? 0 : num * multiplier;
+        }
+
+        function formatValue(num) {
+            if (Math.abs(num) >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+            if (Math.abs(num) >= 1e6) return (num / 1e6).toFixed(1) + 'M';
+            if (Math.abs(num) >= 1e3) return (num / 1e3).toFixed(1) + 'K';
+            return num.toFixed(0);
+        }
+
+        function formatCurrency(num) {
+            if (Math.abs(num) >= 1e6) return '¥' + (num / 1e6).toFixed(2) + 'M';
+            if (Math.abs(num) >= 1e4) return '¥' + (num / 1e4).toFixed(2) + '万';
+            return '¥' + num.toFixed(2);
+        }
+
+        function toggleSection(id) {
+            document.getElementById(id).classList.toggle('open');
+        }
+
+        function toggleCalcDetails() {
+            document.getElementById('calcToggle').classList.toggle('open');
+            document.getElementById('calcContent').classList.toggle('open');
+        }
+
+        function renderAll() {
+            // Model selector (business section)
+            const modelSelect = document.getElementById('modelSelect');
+            modelSelect.innerHTML = Object.keys(models).map(name => `<option value="${name}">${name}</option>`).join('');
+            if (!models[currentModel]) currentModel = Object.keys(models)[0];
+            modelSelect.value = currentModel;
+
+            // GPU selector (tech section)
+            const gpuSelect = document.getElementById('gpuSelect');
+            gpuSelect.innerHTML = gpus.map(name => `<option value="${name}">${name}</option>`).join('');
+            if (!gpus.includes(currentGpu)) currentGpu = gpus[0];
+            gpuSelect.value = currentGpu;
+
+            // GPU Model selector (which model this GPU runs)
+            const gpuModelSelect = document.getElementById('gpuModelSelect');
+            gpuModelSelect.innerHTML = Object.keys(models).map(name => `<option value="${name}">${name}</option>`).join('');
+            if (!models[currentModel]) currentModel = Object.keys(models)[0];
+            gpuModelSelect.value = currentModel;
+
+            // Update TGS display and fields
+            updateTgsDisplay();
+            updateTgsFields();
+
+            // Model price tables (both business advanced and tech advanced)
+            renderModelPriceTable('modelPriceTableBody');
+            renderModelPriceTable('modelPriceTableBody2');
+
+            // TGS matrix table
+            renderTgsTable();
+
+            // GPU cost table
+            renderGpuCostTable();
+        }
+
+        function renderModelPriceTable(tbodyId) {
+            const tbody = document.getElementById(tbodyId);
+            tbody.innerHTML = Object.entries(models).map(([name, p]) => `
+                <tr>
+                    <td><input type="text" value="${name}" onchange="renameModel('${name}', this.value)" style="width:65px;font-weight:500;"></td>
+                    <td><input type="text" value="${p.inputMiss}" onchange="updateModelPrice('${name}', 'inputMiss', this.value)" style="width:45px;"></td>
+                    <td><input type="text" value="${p.inputHit}" onchange="updateModelPrice('${name}', 'inputHit', this.value)" style="width:45px;"></td>
+                    <td><input type="text" value="${p.output}" onchange="updateModelPrice('${name}', 'output', this.value)" style="width:45px;"></td>
+                    <td><button onclick="removeModel('${name}')" style="border:none;background:#fee2e2;color:#dc2626;cursor:pointer;padding:2px 5px;border-radius:4px;font-size:0.65rem;">✕</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderTgsTable() {
+            const table = document.getElementById('tgsTable');
+            const thead = table.querySelector('thead tr');
+            const tbody = table.querySelector('tbody');
+
+            // Header: GPU \ Model
+            thead.innerHTML = '<th>GPU \\ Model</th>' + Object.keys(models).map(m => `<th>${m}</th>`).join('');
+
+            // Body: each GPU row with Prefill/Decode for each model
+            tbody.innerHTML = gpus.map(gpu => {
+                const cells = Object.keys(models).map(model => {
+                    const tgs = tgsData[gpu]?.[model] || { prefillTgs: 5000, decodeTgs: 800 };
+                    return `<td>
+                        <div style="display:flex;gap:2px;justify-content:center;">
+                            <input type="text" value="${tgs.prefillTgs}" onchange="updateTgs('${gpu}', '${model}', 'prefillTgs', this.value)" style="width:50px;" title="Prefill">
+                            <input type="text" value="${tgs.decodeTgs}" onchange="updateTgs('${gpu}', '${model}', 'decodeTgs', this.value)" style="width:50px;" title="Decode">
+                        </div>
+                    </td>`;
+                }).join('');
+                return `<tr><td style="font-weight:500;">${gpu}</td>${cells}</tr>`;
+            }).join('');
+        }
+
+        function renderGpuCostTable() {
+            const tbody = document.getElementById('gpuCostTableBody');
+            tbody.innerHTML = gpus.map(gpu => `
+                <tr>
+                    <td style="font-weight:500;">${gpu}</td>
+                    <td><input type="text" value="${gpuCost[gpu]}" onchange="updateGpuCost('${gpu}', this.value)" style="width:50px;"></td>
+                    <td><button onclick="removeGpu('${gpu}')" style="border:none;background:#fee2e2;color:#dc2626;cursor:pointer;padding:2px 5px;border-radius:4px;font-size:0.65rem;">✕</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function updateTgsDisplay() {
+            const display = document.getElementById('currentTgsDisplay');
+            const tgs = tgsData[currentGpu]?.[currentModel] || { prefillTgs: 5000, decodeTgs: 800 };
+            display.innerHTML = `当前配置: <strong>${currentGpu} + ${currentModel}</strong> → Prefill: ${tgs.prefillTgs} tok/s/卡, Decode: ${tgs.decodeTgs} tok/s/卡`;
+        }
+
+        function updateTgsFields() {
+            const tgs = tgsData[currentGpu]?.[currentModel] || { prefillTgs: 5000, decodeTgs: 800 };
+            document.getElementById('prefillTgs').value = tgs.prefillTgs;
+            document.getElementById('decodeTgs').value = tgs.decodeTgs;
+            document.getElementById('gpuCostPerHour').value = gpuCost[currentGpu] || 120;
+        }
+
+        function onModelChange() {
+            currentModel = document.getElementById('modelSelect').value;
+            document.getElementById('gpuModelSelect').value = currentModel;
+            updateTgsDisplay();
+            updateTgsFields();
+            calculate();
+        }
+
+        function onGpuChange() {
+            currentGpu = document.getElementById('gpuSelect').value;
+            // Sync gpuModelSelect with modelSelect
+            document.getElementById('gpuModelSelect').value = currentModel;
+            updateTgsDisplay();
+            updateTgsFields();
+            calculate();
+        }
+
+        function onGpuModelChange() {
+            currentModel = document.getElementById('gpuModelSelect').value;
+            document.getElementById('modelSelect').value = currentModel;
+            updateTgsDisplay();
+            updateTgsFields();
+            calculate();
+        }
+
+        function ensureTgsEntry(gpu, model) {
+            if (!tgsData[gpu]) tgsData[gpu] = {};
+            if (!tgsData[gpu][model]) tgsData[gpu][model] = { prefillTgs: 3000, decodeTgs: 400 };
+        }
+
+        function addModel() {
+            const name = '新模型-' + (Object.keys(models).length + 1);
+            models[name] = { inputMiss: 6, inputHit: 1.3, output: 24 };
+            // Add TGS entry for this model for all existing GPUs
+            gpus.forEach(gpu => {
+                ensureTgsEntry(gpu, name);
+            });
+            renderAll();
+            calculate();
+        }
+
+        function removeModel(name) {
+            if (Object.keys(models).length <= 1) return;
+            delete models[name];
+            if (currentModel === name) currentModel = Object.keys(models)[0];
+            renderAll();
+            calculate();
+        }
+
+        function renameModel(oldName, newName) {
+            if (newName === oldName || !newName.trim()) return;
+            models[newName] = models[oldName];
+            delete models[oldName];
+            // Rename in TGS data
+            gpus.forEach(gpu => {
+                if (tgsData[gpu][oldName]) {
+                    tgsData[gpu][newName] = tgsData[gpu][oldName];
+                    delete tgsData[gpu][oldName];
+                }
+            });
+            if (currentModel === oldName) currentModel = newName;
+            renderAll();
+            calculate();
+        }
+
+        function updateModelPrice(model, field, value) {
+            models[model][field] = parseFloat(value) || 0;
+            calculate();
+        }
+
+        function updateTgs(gpu, model, field, value) {
+            ensureTgsEntry(gpu, model);
+            tgsData[gpu][model][field] = parseFloat(value) || 0;
+            if (gpu === currentGpu && model === currentModel) {
+                updateTgsFields();
+            }
+            updateTgsDisplay();
+            calculate();
+        }
+
+        function updateGpuCost(gpu, value) {
+            gpuCost[gpu] = parseFloat(value) || 0;
+            if (gpu === currentGpu) {
+                document.getElementById('gpuCostPerHour').value = gpuCost[gpu];
+            }
+            calculate();
+        }
+
+        function addGpu() {
+            const name = '新GPU-' + (Object.keys(gpus).length + 1);
+            tgsData[name] = {};
+            Object.keys(models).forEach(model => {
+                tgsData[name][model] = { prefillTgs: 3000, decodeTgs: 400 };
+            });
+            gpuCost[name] = 120;
+            gpus.push(name);
+            renderAll();
+            calculate();
+        }
+
+        function removeGpu(name) {
+            if (gpus.length <= 1) return;
+            delete tgsData[name];
+            delete gpuCost[name];
+            gpus = gpus.filter(g => g !== name);
+            if (currentGpu === name) currentGpu = gpus[0];
+            renderAll();
+            calculate();
+        }
+
+        function getValues() {
+            // discountRate is a plain number (e.g., 60 means 60%, will be divided by 100)
+            const discountRate = (parseFloat(document.getElementById('discountRate').value) || 60) / 100;
+            const modelPrices = {
+                inputMiss: (models[currentModel]?.inputMiss || 6) * discountRate,
+                inputHit: (models[currentModel]?.inputHit || 1.3) * discountRate,
+                output: (models[currentModel]?.output || 24) * discountRate
+            };
+
+            // TPM values are in 百万 (M), so multiply by 1e6
+            // ISL/OSL values are in K (thousand), so multiply by 1e3
+            // cacheHitRate is a plain percentage (0-100), divide by 100
+            return {
+                model: currentModel,
+                gpu: currentGpu,
+                peakInputTpm: (parseFloat(document.getElementById('peakInputTpm').value) || 0) * 1e6,
+                dailyAvgTpm: (parseFloat(document.getElementById('dailyAvgTpm').value) || 0) * 1e6,
+                isl: (parseFloat(document.getElementById('isl').value) || 1) * 1e3,
+                osl: (parseFloat(document.getElementById('osl').value) || 1) * 1e3,
+                cacheHitRate: Math.min(1, Math.max(0, (parseFloat(document.getElementById('cacheHitRate').value) || 0) / 100)),
+                peakHours: Math.min(24, Math.max(0, parseFloat(document.getElementById('peakHours').value) || 0)),
+                prefillTgs: parseFloat(document.getElementById('prefillTgs').value) || 1,
+                decodeTgs: parseFloat(document.getElementById('decodeTgs').value) || 1,
+                gpuCostPerHour: parseFloat(document.getElementById('gpuCostPerHour').value) || 0,
+                redundancyFactor: parseFloat(document.getElementById('redundancyFactor').value) || 1,
+                discountRate: discountRate,
+                prices: modelPrices
+            };
+        }
+
+        function calculate() {
+            const v = getValues();
+
+            const outputTpm = v.peakInputTpm * (v.osl / v.isl);
+            const missInputPerMin = v.peakInputTpm * (1 - v.cacheHitRate);
+            const hitInputPerMin = v.peakInputTpm * v.cacheHitRate;
+            const outputPerMin = outputTpm;
+
+            const peakRevenuePerMin =
+                (missInputPerMin / 1e6 * v.prices.inputMiss) +
+                (hitInputPerMin / 1e6 * v.prices.inputHit) +
+                (outputPerMin / 1e6 * v.prices.output);
+
+            const peakRevenueTotal = v.peakHours * 60 * peakRevenuePerMin;
+
+            const nonPeakInputTpm = v.dailyAvgTpm;
+            const nonPeakOutputTpm = nonPeakInputTpm * (v.osl / v.isl);
+            const nonPeakMissInput = nonPeakInputTpm * (1 - v.cacheHitRate);
+            const nonPeakHitInput = nonPeakInputTpm * v.cacheHitRate;
+            const nonPeakOutput = nonPeakOutputTpm;
+
+            const nonPeakRevenuePerMin =
+                (nonPeakMissInput / 1e6 * v.prices.inputMiss) +
+                (nonPeakHitInput / 1e6 * v.prices.inputHit) +
+                (nonPeakOutput / 1e6 * v.prices.output);
+
+            const nonPeakRevenueTotal = (24 - v.peakHours) * 60 * nonPeakRevenuePerMin;
+            const dailyRevenue = peakRevenueTotal + nonPeakRevenueTotal;
+
+            const prefillServers = Math.ceil(v.peakInputTpm / 60 / v.prefillTgs / 8);
+            const decodeServers = Math.ceil(outputTpm / 60 / v.decodeTgs / 8);
+            const baseServers = Math.max(prefillServers, decodeServers);
+            const finalServers = Math.ceil(baseServers * v.redundancyFactor);
+
+            const dailyCost = finalServers * v.gpuCostPerHour * 24;
+            const dailyProfit = dailyRevenue - dailyCost;
+            const roi = dailyCost > 0 ? (dailyProfit / dailyCost) * 100 : 0;
+
+            // Apply period multiplier
+            const multipliers = { day: 1, month: 30, year: 365 };
+            const m = multipliers[currentPeriod];
+
+            document.getElementById('revenueLabel').textContent = currentPeriod === 'day' ? '每日收入' : currentPeriod === 'month' ? '每月收入' : '每年收入';
+            document.getElementById('costLabel').textContent = currentPeriod === 'day' ? '每日成本' : currentPeriod === 'month' ? '每月成本' : '每年成本';
+            document.getElementById('profitLabel').textContent = currentPeriod === 'day' ? '每日利润' : currentPeriod === 'month' ? '每月利润' : '每年利润';
+            document.getElementById('revenueValue').textContent = formatCurrency(dailyRevenue * m);
+            document.getElementById('revenueDetail').textContent = `峰值 ${formatCurrency(peakRevenueTotal * m)} / 非峰值 ${formatCurrency(nonPeakRevenueTotal * m)}`;
+            document.getElementById('costValue').textContent = formatCurrency(dailyCost * m);
+            document.getElementById('gpuDetail').textContent = `GPU(${finalServers}台): P=${prefillServers}/D=${decodeServers}`;
+            document.getElementById('profitValue').textContent = formatCurrency(dailyProfit * m);
+            document.getElementById('roiText').textContent = `ROI: ${roi.toFixed(1)}%`;
+
+            renderCalcSteps(v, {
+                outputTpm, missInputPerMin, hitInputPerMin, outputPerMin,
+                peakRevenuePerMin, peakRevenueTotal, nonPeakRevenuePerMin, nonPeakRevenueTotal,
+                prefillServers, decodeServers, baseServers, finalServers,
+                dailyCost, dailyProfit, roi, dailyRevenue
+            });
+        }
+
+        function setPeriod(period) {
+            currentPeriod = period;
+            document.querySelectorAll('.period-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.period === period);
+            });
+            calculate();
+        }
+
+        function renderCalcSteps(v, calc) {
+            const steps = [
+                {
+                    title: '步骤1：输出 TPM',
+                    formula: `输出 TPM = 峰值输入 TPM × (OSL / ISL)\n= ${formatValue(v.peakInputTpm)} × (${formatValue(v.osl)} / ${formatValue(v.isl)})\n= ${formatValue(calc.outputTpm)} tokens/min`,
+                    results: [{ name: '输出 TPM', value: formatValue(calc.outputTpm) }]
+                },
+                {
+                    title: '步骤2：峰值每分钟收入',
+                    formula: `未命中 = ${formatValue(v.peakInputTpm)} × ${(1-v.cacheHitRate).toFixed(2)} = ${formatValue(calc.missInputPerMin)}\n命中 = ${formatValue(v.peakInputTpm)} × ${v.cacheHitRate.toFixed(2)} = ${formatValue(calc.hitInputPerMin)}\n输出 = ${formatValue(calc.outputPerMin)}\n\n收入 = (未命中÷1M×${v.prices.inputMiss.toFixed(2)}) + (命中÷1M×${v.prices.inputHit.toFixed(2)}) + (输出÷1M×${v.prices.output.toFixed(2)})\n= ${formatCurrency(calc.peakRevenuePerMin)}/min\n(折扣率: ${(v.discountRate*100).toFixed(0)}%)`,
+                    results: [{ name: '峰值每分钟收入', value: formatCurrency(calc.peakRevenuePerMin) }]
+                },
+                {
+                    title: '步骤3：全天总收入',
+                    formula: `峰值时段 = ${v.peakHours}h × 60 × ${formatCurrency(calc.peakRevenuePerMin)} = ${formatCurrency(calc.peakRevenueTotal)}\n非峰值时段 = ${(24-v.peakHours)}h × 60 × ${formatCurrency(calc.nonPeakRevenuePerMin)} = ${formatCurrency(calc.nonPeakRevenueTotal)}\n全天 = ${formatCurrency(calc.dailyRevenue)}`,
+                    results: [
+                        { name: '峰值收入', value: formatCurrency(calc.peakRevenueTotal) },
+                        { name: '非峰值收入', value: formatCurrency(calc.nonPeakRevenueTotal) },
+                        { name: '全天总收入', value: formatCurrency(calc.dailyRevenue) }
+                    ]
+                },
+                {
+                    title: '步骤4：GPU 数量',
+                    formula: `Prefill = ceil(${formatValue(v.peakInputTpm)} / 60 / ${formatValue(v.prefillTgs)} / 8卡) = ${calc.prefillServers}\nDecode = ceil(${formatValue(calc.outputTpm)} / 60 / ${formatValue(v.decodeTgs)} / 8卡) = ${calc.decodeServers}\n基础 = max(${calc.prefillServers}, ${calc.decodeServers}) = ${calc.baseServers}\n最终 = ceil(${calc.baseServers} × ${v.redundancyFactor}) = ${calc.finalServers} 台 ${v.gpu}`,
+                    results: [
+                        { name: 'Prefill', value: calc.prefillServers + ' 台' },
+                        { name: 'Decode', value: calc.decodeServers + ' 台' },
+                        { name: '最终 (×' + v.redundancyFactor + ')', value: calc.finalServers + ' 台' }
+                    ]
+                },
+                {
+                    title: '步骤5：每日成本',
+                    formula: `成本 = ${calc.finalServers} × ${formatCurrency(v.gpuCostPerHour)}/h × 24h = ${formatCurrency(calc.dailyCost)}`,
+                    results: [{ name: '每日成本', value: formatCurrency(calc.dailyCost) }]
+                },
+                {
+                    title: '步骤6：利润与 ROI',
+                    formula: `利润 = ${formatCurrency(calc.dailyRevenue)} - ${formatCurrency(calc.dailyCost)} = ${formatCurrency(calc.dailyProfit)}\nROI = ${formatCurrency(calc.dailyProfit)} / ${formatCurrency(calc.dailyCost)} × 100% = ${calc.roi.toFixed(1)}%`,
+                    results: [
+                        { name: '每日利润', value: formatCurrency(calc.dailyProfit) },
+                        { name: 'ROI', value: calc.roi.toFixed(1) + '%' }
+                    ]
+                }
+            ];
+
+            document.getElementById('calcSteps').innerHTML = steps.map((s, i) => `
+                <div class="calc-step">
+                    <div class="calc-step-header">${i+1}. ${s.title}</div>
+                    <pre class="calc-formula">${s.formula}</pre>
+                    ${s.results.map(r => `<div class="calc-result"><span class="name">${r.name}</span><span class="value">${r.value}</span></div>`).join('')}
+                </div>
+            `).join('');
+        }
+
+        function getExportData() {
+            const v = getValues();
+            const calc = calculateAndGetRaw();
+            return {
+                model: v.model,
+                gpu: v.gpu,
+                inputs: {
+                    peakInputTpm: v.peakInputTpm,
+                    dailyAvgTpm: v.dailyAvgTpm,
+                    isl: v.isl,
+                    osl: v.osl,
+                    cacheHitRate: v.cacheHitRate,
+                    peakHours: v.peakHours,
+                    discountRate: v.discountRate
+                },
+                tech: {
+                    prefillTgs: v.prefillTgs,
+                    decodeTgs: v.decodeTgs,
+                    gpuCostPerHour: v.gpuCostPerHour,
+                    redundancyFactor: v.redundancyFactor
+                },
+                pricing: v.prices,
+                results: {
+                    dailyRevenue: calc.dailyRevenue,
+                    dailyCost: calc.dailyCost,
+                    dailyProfit: calc.dailyProfit,
+                    roi: calc.roi,
+                    serverCount: calc.finalServers
+                },
+                timestamp: new Date().toISOString()
+            };
+        }
+
+        function calculateAndGetRaw() {
+            const v = getValues();
+            const outputTpm = v.peakInputTpm * (v.osl / v.isl);
+            const missInputPerMin = v.peakInputTpm * (1 - v.cacheHitRate);
+            const hitInputPerMin = v.peakInputTpm * v.cacheHitRate;
+            const outputPerMin = outputTpm;
+            const peakRevenuePerMin = (missInputPerMin/1e6*v.prices.inputMiss) + (hitInputPerMin/1e6*v.prices.inputHit) + (outputPerMin/1e6*v.prices.output);
+            const peakRevenueTotal = v.peakHours * 60 * peakRevenuePerMin;
+            const nonPeakInputTpm = v.dailyAvgTpm;
+            const nonPeakOutputTpm = nonPeakInputTpm * (v.osl / v.isl);
+            const nonPeakMissInput = nonPeakInputTpm * (1 - v.cacheHitRate);
+            const nonPeakHitInput = nonPeakInputTpm * v.cacheHitRate;
+            const nonPeakOutput = nonPeakOutputTpm;
+            const nonPeakRevenuePerMin = (nonPeakMissInput/1e6*v.prices.inputMiss) + (nonPeakHitInput/1e6*v.prices.inputHit) + (nonPeakOutput/1e6*v.prices.output);
+            const nonPeakRevenueTotal = (24 - v.peakHours) * 60 * nonPeakRevenuePerMin;
+            const dailyRevenue = peakRevenueTotal + nonPeakRevenueTotal;
+            const prefillServers = Math.ceil(v.peakInputTpm / 60 / v.prefillTgs / 8);
+            const decodeServers = Math.ceil(outputTpm / 60 / v.decodeTgs / 8);
+            const baseServers = Math.max(prefillServers, decodeServers);
+            const finalServers = Math.ceil(baseServers * v.redundancyFactor);
+            const dailyCost = finalServers * v.gpuCostPerHour * 24;
+            const dailyProfit = dailyRevenue - dailyCost;
+            const roi = dailyCost > 0 ? (dailyProfit / dailyCost) * 100 : 0;
+            return { outputTpm, missInputPerMin, hitInputPerMin, outputPerMin, peakRevenuePerMin, peakRevenueTotal, nonPeakRevenuePerMin, nonPeakRevenueTotal, prefillServers, decodeServers, baseServers, finalServers, dailyCost, dailyProfit, roi, dailyRevenue };
+        }
+
+        function exportJson() {
+            const data = getExportData();
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `token-roi-${data.model}-${Date.now()}.json`;
+            a.click();
+            showToast('已导出 JSON');
+        }
+
+        function copyToClipboard() {
+            navigator.clipboard.writeText(JSON.stringify(getExportData(), null, 2))
+                .then(() => showToast('已复制到剪贴板'))
+                .catch(() => showToast('复制失败'));
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2000);
+        }
+
+        // Use event delegation for ALL inputs and selects
+        document.addEventListener('input', function(e) {
+            if (e.target.tagName === 'INPUT') {
+                calculate();
+            }
+        });
+
+        document.addEventListener('change', function(e) {
+            if (e.target.tagName === 'SELECT') {
+                if (e.target.id === 'modelSelect') onModelChange();
+                else if (e.target.id === 'gpuSelect') onGpuChange();
+                else if (e.target.id === 'gpuModelSelect') onGpuModelChange();
+            }
+        });
+
+        renderAll();
+        calculate();
+    </script>
+</body>
+</html>
